@@ -39,7 +39,7 @@ STORY_COPILOT = {
     "description": "Suggest the game facilitator’s next reply using the conversation, scenario and character sheets. It can look up an earlier exchange or a supplied rule before answering. Suggestions stay private and do not become recorded events.",
     "stack": "Local models · Evidence tools · Conversation memory",
 }
-PROJECTS = [FRONTLINE, OTSC, CAREER_WORKBENCH, QWEN_TTRPG, STORY_COPILOT]
+PROJECTS = [STORY_COPILOT, CAREER_WORKBENCH, OTSC]
 
 
 def detail_row(title, text):
@@ -140,7 +140,7 @@ def project_card(project):
 def project_section():
     return Section(
         Div(H2("Projects"), A("All project pages →", href="/projects", cls="text-link"), cls="section-heading"),
-        P("Applications and model tools I’m building. Each page explains the implementation, shows an example, and links the code and evaluation findings.", cls="project-section-intro"),
+        P("Selected applications and tools I’m building. Each page explains the implementation, shows an example, and links the code.", cls="project-section-intro"),
         Div(*(project_card(project) for project in PROJECTS), cls="project-grid"), id="selected-work",
     )
 
@@ -351,7 +351,7 @@ def story_page():
             P("The main 27B base serves task-specific adapters. Two experimental player-personality adapters can take labelled turns using only the character’s permitted context. Their reference loss improved, but small blind writing comparisons were mixed."),
             P("A separate 4B learned policy handles supported resource and numerical-rule questions. The larger model handles broader decisions, writing and review, and takes over if the smaller policy fails or its context is too large."),
             P("The latest 1,250-example prose writer is available for private interactive testing. Its separate test preference tied the base model. A real UI request verified the new routing, but the reviewer flagged that first reply; integration success did not make it a good answer."),
-            Div(A("Storyteller training results →", href="/projects/qwen-ttrpg#prose-study", cls="text-link"), A("Player adapter study ↗", href=QWEN_REPO + "/blob/main/docs/player-results.md", cls="text-link"), cls="actions"), cls="case-section"),
+            Div(A("Qwen training repo ↗", href=QWEN_REPO, cls="text-link"), A("Player adapter study ↗", href=QWEN_REPO + "/blob/main/docs/player-results.md", cls="text-link"), cls="actions"), cls="case-section"),
         Section(H2("Workflow failures found in testing"),
             P("The application tests cover source revisions, stale answers, private knowledge, rule isolation and session continuation. Live exercises also follow conversation through transcription, extraction, retrieval and suggestions."),
             P("Audio replay exposed a fragmented question and a review pass that restored an obsolete resource balance. Another review found invented retrospective commentary in private notes. Those failures matter even when the response has valid structure and correct-looking citations."),
@@ -372,7 +372,6 @@ TILE_ACCELERATOR = {
     "description": "Compile a neural-network block into tile transfers, matrix instructions and dependencies. Execute its binary, check the output, and study how scratch capacity and DMA overlap change an explicit hardware model.",
     "stack": "Python · C++ · Binary ISA · IREE VM bridge",
 }
-PROJECTS.extend([ML_COMPILER_LAB, TILE_ACCELERATOR])
 
 
 def lab_results():

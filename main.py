@@ -2,11 +2,21 @@
 from fasthtml.common import *
 from pathlib import Path
 from starlette.staticfiles import StaticFiles
-from starlette.concurrency import run_in_threadpool
-from air_quality import handle_aqi_request
 from styles import BASE_STYLES, THEME_SCRIPT
 from blogs import BLOG_POSTS
-from projects import PROJECTS, project_card, project_section, frontline_page, otsc_page, otsc_walkthrough, CAREER_WORKBENCH, career_page, career_walkthrough, QWEN_TTRPG, QWEN_STEPS, qwen_page, qwen_walkthrough, STORY_COPILOT, story_page, training_feature, ML_COMPILER_LAB, TILE_ACCELERATOR, lab_page, tile_page, gpu_benchmark_view, lab_results
+from projects import (
+    PROJECTS,
+    OTSC,
+    CAREER_WORKBENCH,
+    STORY_COPILOT,
+    project_card,
+    project_section,
+    otsc_page,
+    otsc_walkthrough,
+    career_page,
+    career_walkthrough,
+    story_page,
+)
 css = Style(BASE_STYLES)
 ASSETS = Path(__file__).resolve().parent / "assets"
 app = FastHTML(
@@ -40,13 +50,13 @@ def create_nav(current_path):
         Nav(
             Button(Span("◐", aria_hidden="true"), Span("Dark", data_theme_label=""),
                    id="theme-toggle", cls="theme-toggle", type="button", aria_label="Use dark theme", aria_pressed="false"),
-            *(nav_item(label, url, current_path) for label, url in [("HOME", "/"), ("PROJECTS", "/projects"), ("ABOUT", "/about"), ("TOOLS", "/tools"), ("BLOG", "/blog")]),
+            *(nav_item(label, url, current_path) for label, url in [("HOME", "/"), ("PROJECTS", "/projects"), ("ABOUT", "/about"), ("BLOG", "/blog")]),
             cls="site-nav site-width", aria_label="Main navigation",
         ), cls="site-header",
     )
 
 def create_layout(current_path, *content, title=None, description=None):
-    title = title or {"/about": "About", "/tools": "Tools", "/blog": "Writing"}.get(current_path)
+    title = title or {"/about": "About", "/blog": "Writing"}.get(current_path)
     page_title = f"{title} | David Russell" if title else "David Russell — Software engineer"
     summary = description or "Software, systems, and applied AI. Projects and writing by David Russell."
     canonical = "https://davidrussell.dev" + current_path
@@ -108,16 +118,6 @@ def home(request):
                 A("View All Posts", href="/blog", cls="feature-link"),
                 cls="feature-box blog-box",
             ),
-            Div(
-                H2("Tools", cls="feature-title"),
-                Ul(
-                    Li(A("Air Quality Checker", href="/tools#air-quality-checker")),
-                    Li(A("Hotdog vs Hamburger Classifier", href="/tools#hotdog-vs-hamburger-classifier")),
-                    cls="tools-list"
-                ),
-                A("View All Tools", href="/tools", cls="feature-link"),
-                cls="feature-box tools-box",
-            ),
             cls="sidebar-left"
         ),
 
@@ -142,12 +142,12 @@ def home(request):
                 cls="social-card",
             ),
             A(
-                Img(src="/public/turbo.jpg", alt="Photo for David’s Twitter profile", cls="social-image"),
+                Img(src="/public/turbo.jpg", alt="Photo for David’s X profile", cls="social-image"),
                 Div(
-                    H3("Twitter", cls="social-title"),
+                    H3("X (Twitter)", cls="social-title"),
                     P("Follow my thoughts and updates", cls="social-description"),
                 ),
-                href="https://twitter.com/davidrusselldev",
+                href="https://x.com/davidrusselldev",
                 cls="social-card",
             ),
             A(
@@ -163,22 +163,17 @@ def home(request):
         ),
         cls="homepage-container"
     )
-    return create_layout(request.url.path, content, training_feature(), project_section())
+    return create_layout(request.url.path, content, project_section())
 
 @rt("/projects")
 def projects_index(request):
     return create_layout(
         "/projects",
-        Div(P("Projects", cls="eyebrow"), H1("Software, models and GPU systems"),
-            P("What I built, how it works, and what I found when testing it. The examples are labelled separately from recorded results."), cls="project-index-intro"),
+        Div(P("Projects", cls="eyebrow"), H1("Selected projects"),
+            P("Applications and tools I’m building. Each page explains how it works, shows an example, and links the source code."), cls="project-index-intro"),
         Div(*(project_card(project) for project in PROJECTS), cls="project-grid"),
         title="Projects",
     )
-
-
-@rt("/projects/frontline")
-def frontline(request):
-    return create_layout(request.url.path, *frontline_page(), title="Frontline", description=PROJECTS[0]["description"])
 
 
 @rt("/projects/otsc")
@@ -188,7 +183,7 @@ def otsc(request):
     except ValueError:
         step = 0
     step = step if 0 <= step < 3 else 0
-    return create_layout(request.url.path, *otsc_page(step), title="Over The Shoulder Coder", description=PROJECTS[1]["description"])
+    return create_layout(request.url.path, *otsc_page(step), title="Over The Shoulder", description=OTSC["description"])
 
 
 @rt("/projects/otsc/walkthrough/{step:int}")
@@ -215,49 +210,9 @@ def career_sample(step: int):
     return career_walkthrough(step)
 
 
-@rt("/projects/qwen-ttrpg")
-def qwen_ttrpg(request):
-    try:
-        step = int(request.query_params.get("step", "0"))
-    except ValueError:
-        step = 0
-    step = step if step in range(len(QWEN_STEPS)) else 0
-    return create_layout(request.url.path, *qwen_page(step), title="Qwen TTRPG", description=QWEN_TTRPG["description"])
-
-
-@rt("/projects/qwen-ttrpg/walkthrough/{step:int}")
-def qwen_sample(step: int):
-    if step not in range(len(QWEN_STEPS)):
-        raise HTTPException(404)
-    return qwen_walkthrough(step)
-
-
 @rt("/projects/story-copilot")
 def story_copilot(request):
     return create_layout(request.url.path, *story_page(), title="Story Copilot", description=STORY_COPILOT["description"])
-
-
-@rt("/projects/ml-compiler-lab")
-def compiler_lab_project(request):
-    try:
-        case_index = int(request.query_params.get("case", "0"))
-    except ValueError:
-        case_index = 0
-    if not 0 <= case_index < len(lab_results()["assessment"]):
-        case_index = 0
-    return create_layout(request.url.path, *lab_page(case_index), title="ML Compiler Lab", description=ML_COMPILER_LAB["description"])
-
-
-@rt("/projects/ml-compiler-lab/results/{case_index:int}")
-def compiler_results(case_index: int):
-    if not 0 <= case_index < len(lab_results()["assessment"]):
-        return Response("Recorded case not found", status_code=404)
-    return gpu_benchmark_view(case_index)
-
-
-@rt("/projects/tile-accelerator")
-def tile_accelerator_project(request):
-    return create_layout(request.url.path, *tile_page(), title="Tile Accelerator", description=TILE_ACCELERATOR["description"])
 
 
 @rt("/about")
@@ -276,84 +231,6 @@ def about(request):
         ),
     )
     return create_layout(request.url.path, content)
-
-
-@rt("/tools")
-def tools(request):
-    content = Div(
-        P("Small tools & experiments", cls="eyebrow"),
-        H1("Tools"),
-        Div(
-            H2("Air Quality Checker", cls="work-title", id="air-quality-checker"),
-            Form(
-                Label("Coordinates (latitude, longitude)", fr="coordinates"),
-                Textarea(
-                    id="coordinates", name="coordinates", required=True,
-                    placeholder="Enter coordinates (lat,lon) - one per line\nExample:\n30.5002452018897,-97.7907459171229",
-                    rows=10,
-                    cls="w-full p-2",
-                ),
-                Label("Google Air Quality API key", fr="api_key"),
-                Input(
-                    id="api_key", name="api_key", required=True, autocomplete="off",
-                    type="password",
-                    placeholder="Google Maps API Key",
-                    cls="w-full p-2",
-                ),
-                Button("Check Air Quality", type="submit", cls="mt-4"),
-                method="post", action="/check-aqi",
-                hx_post="/check-aqi",
-                hx_disabled_elt="find button",
-                hx_target="#results",
-            ),
-            Div(id="results", aria_live="polite"),
-            cls="work-section",
-        ),
-        Div(
-            H2("Hotdog vs Hamburger Classifier", cls="work-title", id="hotdog-vs-hamburger-classifier"),
-            P("A fine-tuned ResNet model for food classification", cls="work-subtitle"),
-            Iframe(
-                src="https://davidrussell-hamburger-or-hotdog.hf.space",
-                title="Hotdog versus hamburger classifier", loading="lazy",
-                style="width:100%; height:600px; border:0; border-radius: 8px; margin:2rem 0;",
-            ),
-            cls="work-section",
-        ),
-    )
-    return create_layout(request.url.path, content)
-
-
-def aqi_result(result):
-    heading = H3("Location: " + ", ".join(map(str, result["coordinates"])))
-    if "error" in result:
-        return Div(heading, P(result["error"], role="alert"), cls="work-section error-message")
-    data = result["data"]
-    if data["average_aqi"] is None:
-        return Div(heading, P("No air-quality readings were returned for this location."), cls="work-section")
-    return Div(
-        heading,
-        P(f"Average AQI: {data['average_aqi']:.2f}"),
-        P("Most common dominant pollutant: " + (data["dominant_pollutant"][0][0] if data["dominant_pollutant"] else "Not reported")),
-        H4("Average pollutant concentrations"),
-        Ul(*(Li(f"{name}: {value:.2f}") for name, value in data["pollutant_averages"].items()))
-        if data["pollutant_averages"] else P("No concentrations were reported."),
-        cls="work-section",
-    )
-
-
-@rt("/check-aqi")
-async def post(request):
-    form = await request.form()
-    api_key = str(form.get("api_key", "")).strip()
-    coordinates = str(form.get("coordinates", "")).strip()
-    if not api_key or not coordinates:
-        output = Div(P("Enter an API key and at least one latitude,longitude pair.", role="alert"), cls="error-message")
-    else:
-        results = await run_in_threadpool(handle_aqi_request, api_key, coordinates)
-        output = Div(*(aqi_result(result) for result in results))
-    if request.headers.get("hx-request"):
-        return output
-    return create_layout("/tools", H1("Air quality results"), output, A("Back to tools", href="/tools"))
 
 
 @rt("/blog/{slug}")
@@ -391,13 +268,13 @@ def blog(request):
 
 @rt("/robots.txt")
 def robots():
-    return Response("User-agent: *\nAllow: /\nDisallow: /check-aqi\nDisallow: /projects/otsc/walkthrough/\nDisallow: /projects/career-workbench/walkthrough/\nDisallow: /projects/qwen-ttrpg/walkthrough/\nSitemap: https://davidrussell.dev/sitemap.xml\n", media_type="text/plain")
+    return Response("User-agent: *\nAllow: /\nDisallow: /projects/otsc/walkthrough/\nDisallow: /projects/career-workbench/walkthrough/\nSitemap: https://davidrussell.dev/sitemap.xml\n", media_type="text/plain")
 
 
 @rt("/sitemap.xml")
 def sitemap():
     from xml.sax.saxutils import escape
-    paths = ["/", "/projects", *(f"/projects/{project['slug']}" for project in PROJECTS), "/about", "/tools", "/blog"]
+    paths = ["/", "/projects", *(f"/projects/{project['slug']}" for project in PROJECTS), "/about", "/blog"]
     paths.extend(f"/blog/{slug}" for slug in BLOG_POSTS)
     urls = "".join(f"<url><loc>{escape('https://davidrussell.dev' + path)}</loc></url>" for path in paths)
     return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls + '</urlset>', media_type="application/xml")
